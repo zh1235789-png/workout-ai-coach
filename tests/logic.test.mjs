@@ -653,14 +653,14 @@ test('buildPrompt() は曜日で部位とジムの脚1種目を指定し、ケ�
   assert.match(tue, /【週の予定（曜日ごとの部位とジムの脚）】/);
   assert.match(tue, /次回の筋トレは「水（胸＋三頭）」の予定です。次回メニューの脚は入れないでください（この曜日はジムの脚なし/);
   assert.match(tue, /next_menu.categoryには「胸＋三頭」/);
-  assert.match(tue, /- 火: 背中＋二頭 \/ ラン=朝ラン（Greg 5K。イージーかスピード練習） \/ ジムの脚=なし　※翌日がロング走なので、ケトルベルと脚はやらない/);
-  assert.match(tue, /・しっかり（水・RDLなし）: 両手スイング 1分ごとに10回×5分 \/ 片手スナッチ 1分ごとに左右5回×5分（手首が痛む日は両手スイングに戻す） \/ ゴブレット・ブルガリアンスクワット 左右3×8〜10\n/);
-  assert.match(tue, /・しっかり（日）: 両手スイング 1分ごとに10回×5分 \/ 片手スナッチ 1分ごとに左右5回×5分（手首が痛む日は両手スイングに戻す） \/ ゴブレット・ブルガリアンスクワット 左右3×8〜10 \/ RDL 3×10/);
+  assert.match(tue, /- 火: 背中＋二頭 \/ ラン=なし \/ ジムの脚=なし \/ 自宅ケトルベル=しっかり（スイング＋スナッチ＋ブルガリアン。RDLはしない。KBタバタ可＝週1回はここだけ）　※翌朝がロング走なので、RDLとジムの脚はやらない/);
+  assert.match(tue, /・しっかり（火・RDLなし）: 両手スイング 1分ごとに10回×5分 \/ 片手スナッチ 1分ごとに左右5回×5分（手首が痛む日は両手スイングに戻す） \/ ゴブレット・ブルガリアンスクワット 左右3×8〜10\n/);
+  assert.match(tue, /・しっかり（金）: 両手スイング 1分ごとに10回×5分 \/ 片手スナッチ 1分ごとに左右5回×5分（手首が痛む日は両手スイングに戻す） \/ ゴブレット・ブルガリアンスクワット 左右3×8〜10 \/ RDL 3×10/);
   assert.match(tue, /・腕タバタ（金の朝）: 20秒動く/);
-  assert.match(tue, /- 水: 胸＋三頭 \/ ラン=ロング走（朝） \/ ジムの脚=なし \/ 自宅ケトルベル=しっかり（スイング＋スナッチ＋ブルガリアン。RDLはしない。KBタバタ可＝週1回はここだけ）/);
-  assert.match(tue, /- 金: 肩＋腕（任意） \/ ラン=朝ラン（Greg 5K。イージーかスピード練習） \/ ジムの脚=なし \/ 自宅ケトルベル=朝ランの後に腕タバタ4分（週1回）/);
-  assert.match(tue, /- 土: 胸と背中 \/ ラン=なし（第1・3・5土曜は朝から仕事）（第2・4土曜の週は バイク4×4（第2・4土曜の朝。筋トレは午後にして間をあける/);
-  assert.match(tue, /- 日: 振替（金に行けなかったら肩＋腕） \/ ラン=なし \/ ジムの脚=なし \/ 自宅ケトルベル=しっかり（スイング＋スナッチ＋ブルガリアン＋RDL。KBタバタはしない）＋最後に体幹タバタ4分/);
+  assert.match(tue, /- 水: 胸＋三頭 \/ ラン=ロング走（朝） \/ ジムの脚=なし　※朝にロング走/);
+  assert.match(tue, /- 金: 肩＋腕（任意） \/ ラン=なし \/ ジムの脚=なし \/ 自宅ケトルベル=朝に腕タバタ4分（週1回）。しっかり（スイング＋スナッチ＋ブルガリアン＋RDL。KBタバタはしない）＋最後に体幹タバタ4分/);
+  assert.match(tue, /- 土: 胸と背中 \/ ラン=なし（第1・3・5土曜は朝から仕事）（第2・4土曜の週は 朝ラン（Greg 5K。第2・4土曜だけ。筋トレは午後にして間をあける/);
+  assert.match(tue, /- 日: 振替（金に行けなかったら肩＋腕） \/ ラン=朝ラン（Greg 5K。イージーかスピード練習） \/ ジムの脚=なし　※/);
   assert.doesNotMatch(tue, /ジョグ/);
   for (const [day, next, leg] of [['2026-10-23','土（胸と背中）','レッグカール（3〜4秒かけて下ろす）']]) {
     const p = loadApp({ today: day + 'T20:00:00+09:00' }).buildPrompt('1', 'none', null, 0);
@@ -691,11 +691,12 @@ test('チンニングが今週まだなら、日曜はmustに入れさせ、土�
   assert.match(last, /今週のチンニング: まだ/);
 });
 
-test('週の予定: ランはGarminコーチで週3回、日曜はバイクなし（2026-11-25）', () => {
+test('週の予定: ランはGarminコーチで週3回、日曜は朝ラン（2026-12-13）', () => {
   const p = app().buildPrompt('1', 'none', null, 0);
   assert.match(p, /Garminコーチ5K/);
   assert.match(p, /インターバル走やテンポ走をした日は、その日のケトルベルの重さ・回数と脚の1種目の重量を増やさない/);
-  assert.match(p, /- 日: 振替（金に行けなかったら肩＋腕） \/ ラン=なし/);
+  assert.match(p, /- 日: 振替（金に行けなかったら肩＋腕） \/ ラン=朝ラン/);
+  assert.match(p, /バイク4×4は2026-12-13でやめた/);
 });
 
 test('筋トレは週4回が目標: 土曜の時点で4回済みなら日曜の振替を飛ばして火曜を次回にする（2026-10-30）', () => {
@@ -710,7 +711,7 @@ test('筋トレは週4回が目標: 土曜の時点で4回済みなら日曜の�
   assert.match(c, /次回は日曜（振替枠）です/);
 });
 
-test('バイク4×4は第2・4土曜の朝だけ。日曜はバイクなし（2026-11-25）', () => {
+test('第2・4土曜は朝ラン、第1・3・5土曜はなし。日曜は毎週朝ラン（2026-12-13）', () => {
   const a = app();
   // その週（月曜始まり）の土曜が第何土曜か。日曜は前日の土曜で決まり、月をまたいでもよい
   assert.equal(a.satNthOfWeek('2026-11-09'), 2);   // 月 → 土曜は11/14
@@ -722,12 +723,12 @@ test('バイク4×4は第2・4土曜の朝だけ。日曜はバイクなし（20
   assert.equal(a.satNthOfWeek('2026-03-01'), 4);   // 日 → 前日の2/28（第4土曜）
   const run = (ds, key) => a.slotForWeek(a.$('WEEK_PLAN').find(p => p.key === key), ds).runShort;
   for (const [sat, sun] of [['2026-11-14','2026-11-15'], ['2026-11-28','2026-11-29'], ['2026-02-28','2026-03-01']]) {
-    assert.equal(run(sat, 'sat'), 'バイク4×4', sat);
-    assert.equal(run(sun, 'sun'), 'なし', sun);
+    assert.equal(run(sat, 'sat'), 'Greg 5K', sat);
+    assert.equal(run(sun, 'sun'), 'Greg 5K', sun);
   }
   for (const [sat, sun] of [['2026-11-07','2026-11-08'], ['2026-11-21','2026-11-22'], ['2026-10-31','2026-11-01']]) {
     assert.equal(run(sat, 'sat'), 'なし', sat);
-    assert.equal(run(sun, 'sun'), 'なし', sun);
+    assert.equal(run(sun, 'sun'), 'Greg 5K', sun);
   }
   // 上書きしない項目（部位・KB）はそのまま
   const s = a.slotForWeek(a.$('WEEK_PLAN').find(p => p.key === 'sat'), '2026-11-14');
@@ -736,23 +737,24 @@ test('バイク4×4は第2・4土曜の朝だけ。日曜はバイクなし（20
   assert.equal(s.abs, true);
 });
 
-test('ストレッチの「ランの日」はラン・ロング走の日だけ（バイク4×4の日と土曜は入れない）', () => {
+test('ストレッチの「ランの日」は水・日と第2・4土曜（2026-12-13）', () => {
   const a = app();
-  assert.equal(a.stretchOrder('2026-11-14').runDay, false);   // 第2土曜（バイク4×4）
-  assert.equal(a.stretchOrder('2026-11-21').runDay, false);   // 第3土曜
-  assert.equal(a.stretchOrder('2026-11-22').runDay, false);   // 日（バイク4×4）
-  assert.equal(a.stretchOrder('2026-11-13').runDay, true);    // 金
+  assert.equal(a.stretchOrder('2026-11-14').runDay, true);    // 第2土曜
+  assert.equal(a.stretchOrder('2026-11-21').runDay, false);   // 第3土曜（仕事）
+  assert.equal(a.stretchOrder('2026-11-22').runDay, true);    // 日
+  assert.equal(a.stretchOrder('2026-11-13').runDay, false);   // 金
+  assert.equal(a.stretchOrder('2026-11-10').runDay, false);   // 火
   assert.equal(a.stretchOrder('2026-11-11').runDay, true);    // 水（ロング走）
 });
 
-test('週間の表は今週の土日を出す（第2・4土曜の週はバイクが土曜、日曜はバイクなし）', () => {
+test('週間の表は今週の土日を出す（第2・4土曜の週は土曜も朝ラン）', () => {
   const a = app();
   const bikeSat = a.weekTableHtml('2026-11-11');   // 土曜は11/14（第2土曜）
-  assert.match(bikeSat, /<td>土<\/td><td>バイク4×4<\/td>/);
-  assert.match(bikeSat, /<td>日<\/td><td>なし<\/td>/);
+  assert.match(bikeSat, /<td>土<\/td><td>Greg 5K<\/td>/);
+  assert.match(bikeSat, /<td>日<\/td><td>Greg 5K<\/td>/);
   const normal = a.weekTableHtml('2026-11-18');    // 土曜は11/21（第3土曜）
   assert.match(normal, /<td>土<\/td><td>なし<\/td>/);
-  assert.match(normal, /<td>日<\/td><td>なし<\/td>/);
+  assert.match(normal, /<td>日<\/td><td>Greg 5K<\/td>/);
 });
 
 test('週間の表はラン・筋トレ・ケトルベルを月〜日で並べ、月・木は完全休養、今日を強調する（2026-11-25）', () => {
@@ -761,15 +763,15 @@ test('週間の表はラン・筋トレ・ケトルベルを月〜日で並べ�
   const days = [...h.matchAll(/<tr[^>]*><td>(.)<\/td>/g)].map(m => m[1]).join('');
   assert.equal(days, '月火水木金土日');
   assert.match(h, /<th>🏃 ラン<\/th><th>🏋️ 筋トレ<\/th><th>🔔 ケトルベル<\/th>/);
-  assert.match(h, /<td>火<\/td><td>Greg 5K<\/td><td>背中＋二頭<\/td><td>なし<\/td>/);
-  assert.match(h, /<td>水<\/td><td>ロング走<\/td><td>胸＋三頭<\/td><td>ヒンジしっかり（RDLなし）・タバタ可<\/td>/);
-  assert.match(h, /<td>金<\/td><td>Greg 5K<\/td><td>肩＋腕（任意）<\/td><td>朝に腕タバタ<\/td>/);
+  assert.match(h, /<td>火<\/td><td>なし<\/td><td>背中＋二頭<\/td><td>ヒンジしっかり（RDLなし）・タバタ可<\/td>/);
+  assert.match(h, /<td>水<\/td><td>ロング走<\/td><td>胸＋三頭<\/td><td>なし<\/td>/);
+  assert.match(h, /<td>金<\/td><td>なし<\/td><td>肩＋腕（任意）<\/td><td>朝に腕タバタ・ヒンジしっかり＋体幹タバタ<\/td>/);
   assert.match(h, /<td>土<\/td><td>なし<\/td><td>胸と背中＋脚1<\/td><td>なし<\/td>/);
-  assert.match(h, /<tr class="today"><td>日<\/td><td>なし<\/td><td>振替のみ<\/td><td>ヒンジしっかり＋体幹タバタ<\/td>/);
+  assert.match(h, /<tr class="today"><td>日<\/td><td>Greg 5K<\/td><td>振替のみ<\/td><td>なし<\/td>/);
   assert.equal((h.match(/完全休養（手術日）/g) || []).length, 2);
   const card = a.renderWeekScheduleCard('1', '2026-11-01');
   assert.match(card, /<table class="wt">/);
-  assert.match(card, /🔔 しっかり（日）/);
+  assert.match(card, /🔔 しっかり（金）/);
   assert.doesNotMatch(card, /🔔 軽め/);
   assert.match(card, /🏋️ ジムの種目（曜日別）/);
 });
@@ -785,11 +787,13 @@ test('renderWeekScheduleCard() は月〜日を並べ、月・木は完全休養�
   assert.match(h, /次回は金曜：肩＋腕（任意）・脚なし（志村坂上の種目）/);
   assert.match(h, /胸と背中・脚：レッグカール（3〜4秒かけて下ろす）/);
   assert.match(h, /🔔 ケトルベル: しっかり（スイング＋スナッチ＋ブルガリアン。RDLはしない/);
-  assert.doesNotMatch(h, /<div class="wk-day">火<\/div>.*?🔔 ケトルベル.*?<div class="wk-day">水/s);   // 火曜はケトルベルなし
+  assert.match(h, /<div class="wk-day">火<\/div>.*?🔔 ケトルベル.*?<div class="wk-day">水/s);   // 2026-12-13〜 火曜にケトルベル
+  assert.doesNotMatch(h, /<div class="wk-day">水<\/div>.*?🔔 ケトルベル.*?<div class="wk-day">木/s);   // 水曜はなし
   assert.match(h, /1\. チンニング（縦グリップ） ×4セット/);
-  // 2026-10-21 の週の土曜は10/24（第4土曜）なので、バイク4×4は土曜の朝
-  assert.match(h, /<div class="wk-day">土<\/div>.*?バイク4×4（第2・4土曜の朝。.*?<div class="wk-day">日<\/div>/s);
-  assert.doesNotMatch(a.renderWeekScheduleCard('1', '2026-10-14'), /<div class="wk-day">日<\/div>.*?バイク4×4/s);   // 10/17は第3土曜: バイクなし
+  // 2026-10-21 の週の土曜は10/24（第4土曜）なので、土曜も朝ラン
+  assert.match(h, /<div class="wk-day">土<\/div>.*?朝ラン（Greg 5K。第2・4土曜だけ。.*?<div class="wk-day">日<\/div>/s);
+  assert.doesNotMatch(a.renderWeekScheduleCard('1', '2026-10-14'), /第2・4土曜だけ/);   // 10/17は第3土曜: ランなし
+  assert.doesNotMatch(h, /バイク4×4/);
   const hongo = a.renderWeekScheduleCard('2', '2026-10-21');
   assert.match(hongo, /1\. チンニング（縦グリップ）/);
   assert.doesNotMatch(hongo, /フロントプル/);
@@ -819,7 +823,7 @@ test('今日のメニューはジムをボタンで切り替え、AIの提案と
   assert.equal(a.gymIdOfName('エニタイムフィットネス文京本郷店（本郷三丁目）'), '2');
 });
 
-test('バイク4×4の日（第2・4土曜）はバイクのあとジムで腹筋（2026-11-14、日曜のバイクは2026-11-25にやめた）', () => {
+test('第2・4土曜はジムの最後に腹筋（2026-11-14、バイクは2026-12-13にやめた）', () => {
   const a = app();
   const m = a.$('DAY_MENUS');
   for (const g of ['1', '2']) {
@@ -831,20 +835,27 @@ test('バイク4×4の日（第2・4土曜）はバイクのあとジムで腹�
   // 今日のメニューの下に腹筋のカード（バイクの日だけ）
   for (const ds of ['2026-11-14', '2026-11-28']) {   // 第2土曜／第4土曜
     const h = a.renderTodayMenuCard(null, '1', ds);
-    assert.match(h, /💪 今日は腹筋（バイク4×4のあと）.*アブドミナル（志村マシン）.*ロータリートルソー（志村マシン）.*リバースクランチ（ベンチ）/s, ds);
+    assert.match(h, /💪 今日は腹筋（ジムの最後に）.*アブドミナル（志村マシン）.*ロータリートルソー（志村マシン）.*リバースクランチ（ベンチ）/s, ds);
   }
   assert.match(a.renderTodayMenuCard(null, '2', '2026-11-14'), /アブドミナル（本郷マシン）.*ケーブルクランチ/s);
   for (const ds of ['2026-11-15', '2026-11-22', '2026-11-21', '2026-11-13']) {   // 日曜・バイクのない土曜と金曜
     assert.doesNotMatch(a.renderTodayMenuCard(null, '1', ds), /今日は腹筋/, ds);
   }
   // 週の表と週間スケジュールのカード
-  assert.match(a.weekTableHtml('2026-11-14'), /<td>土<\/td><td>バイク4×4<\/td><td>胸と背中＋脚1＋腹筋<\/td>/);
-  assert.match(a.weekTableHtml('2026-11-14'), /<td>日<\/td><td>なし<\/td><td>振替のみ<\/td>/);
+  assert.match(a.weekTableHtml('2026-11-14'), /<td>土<\/td><td>Greg 5K<\/td><td>胸と背中＋脚1＋腹筋<\/td>/);
+  assert.match(a.weekTableHtml('2026-11-14'), /<td>日<\/td><td>Greg 5K<\/td><td>振替のみ<\/td>/);
   const card = a.renderWeekScheduleCard('2', '2026-11-14');
-  assert.match(card, /<div class="wk-day">土<\/div>.*?💪 腹筋（バイク4×4のあと）: アブドミナル（本郷マシン）.*?<div class="wk-day">日<\/div>/s);
+  assert.match(card, /<div class="wk-day">土<\/div>.*?💪 腹筋（ジムの最後に）: アブドミナル（本郷マシン）.*?<div class="wk-day">日<\/div>/s);
   assert.doesNotMatch(card.slice(card.indexOf('<div class="wk-day">日</div>')), /💪 腹筋/);
   // AIには腹筋を提案させない
   const p = a.buildPrompt('1', 'none', null, 0);
   assert.match(p, /must_exercises・optional_exercisesには腹筋を入れないでください/);
   assert.doesNotMatch(p, /自宅で別途鍛えているため/);
+});
+
+test('2026-12-13 より前の初期値（ラン火・水・金、ケトルベル水・日）を保存していたら新しい初期値に読み替える', () => {
+  const old = app().$('OLD_DEFAULT_CONDITIONS');
+  assert.ok(old.some(c => /火・水ロング走・金/.test(c) && /水・日の週2回（水=しっかり/.test(c) && /2026-11-25に週の予定を見直し/.test(c)));
+  const a = loadApp({ storage:{ wac_condition: old[0] } });
+  assert.match(a.getCondition(), /火・金の週2回（2026-12-13〜/);
 });

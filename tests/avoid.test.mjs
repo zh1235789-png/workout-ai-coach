@@ -17,7 +17,7 @@ test('月曜に背中をやったら、火曜（背中＋二頭）は重なら�
   assert.equal(next.dayKey, 'tue');
   assert.equal(next.focus, '胸＋三頭');
   assert.equal(next.leg, null);
-  assert.equal(next.run, '朝ラン（Greg 5K。イージーかスピード練習）');
+  assert.equal(next.run, 'なし');   // 2026-12-13〜 火曜のランはなし
   assert.equal(a.swapNoteText(next), '前日に背中・二頭をやったので、火曜の予定（背中＋二頭）を水曜のメニュー（胸＋三頭）に差し替え');
 });
 
@@ -92,7 +92,7 @@ test('ブルガリアンは週1回以上: ジムの種目名かケトルベル�
   const none = withSessions('2026-11-20', []);
   assert.equal(none.bulgarianDoneThisWeek('2026-11-20'), false);
   assert.match(none.buildPrompt('1', 'none', null, 0), /次回メニューの脚は「レッグカール（3〜4秒かけて下ろす）」を1種目/);
-  assert.match(none.buildPrompt('1', 'none', null, 0), /今週のブルガリアン: まだ（水・日のケトルベルで入れる）/);
+  assert.match(none.buildPrompt('1', 'none', null, 0), /今週のブルガリアン: まだ（火・金のケトルベルで入れる）/);
   const kb = withSessions('2026-11-20', [{ id: 'k', type: 'cardio', cardio: 'kb', date: '2026-11-18', kbMenus: ['heavywed'] }]);
   assert.equal(kb.bulgarianDoneThisWeek('2026-11-20'), true);
   assert.match(kb.buildPrompt('1', 'none', null, 0), /次回メニューの脚は「レッグカール（3〜4秒かけて下ろす）」を1種目/);

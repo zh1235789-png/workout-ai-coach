@@ -26,11 +26,11 @@ test('直近のケトルベルとルールがプロンプトに入る', () => {
   const p = a.buildPrompt('1', 'none', null, 0);
   assert.match(p, /2026-10-26: KBタバタ（15分 \/ ブロックA 16kg）/);
   assert.match(p, /【自宅のケトルベル】/);
-  assert.match(p, /水・日の週2回やります（2026-11-25〜/);
-  assert.match(p, /水=しっかり（スイング＋スナッチ＋ブルガリアン。ロング走のあとなのでRDLなし）、日=しっかり（＋RDL）＋最後に体幹タバタ、金=朝に腕タバタだけ、月・木=完全休養、火・土=なし/);
+  assert.match(p, /火・金の週2回やります（2026-12-13〜/);
+  assert.match(p, /火=しっかり（スイング＋スナッチ＋ブルガリアン。翌朝がロング走なのでRDLなし）、金=朝に腕タバタ＋しっかり（＋RDL）＋最後に体幹タバタ、月・木=完全休養、水・土・日=なし/);
   assert.match(p, /スナッチで手首が痛む日は両手スイングに戻す/);
-  assert.match(p, /KBタバタは水曜だけの週1回/);
-  assert.match(p, /直近7日にKBタバタが2回以上、日曜にKBタバタ、月・木にケトルベル/);
+  assert.match(p, /KBタバタは火曜だけの週1回/);
+  assert.match(p, /直近7日にKBタバタが2回以上、金曜にKBタバタ、月・木にケトルベル、または火曜（翌朝ロング走）にRDL/);
   assert.match(p, /ランの日はランの後/);
   // 使わなくなったメニューはプロンプトに出さない
   assert.doesNotMatch(p, /体幹・瞬発（旧/);
@@ -38,24 +38,26 @@ test('直近のケトルベルとルールがプロンプトに入る', () => {
 
 test('ケトルベルのメニュー選択: その日のおすすめ、複数選択で内容欄を作る、改行は1行に（2026-10-30、2026-11-25見直し）', () => {
   const a = app([]);
-  assert.deepEqual(norm(a.kbRecommend('2026-11-03', 'kb')), []);                 // 火はなし（翌日ロング走）
-  assert.deepEqual(norm(a.kbRecommend('2026-11-04', 'kb')), ['heavywed']);         // 水はRDLなし
-  assert.deepEqual(norm(a.kbRecommend('2026-11-04', 'kbtabata')), ['tabata']);     // タバタは水だけ
+  // 2026-12-13〜 ケトルベルは火・金
+  assert.deepEqual(norm(a.kbRecommend('2026-11-03', 'kb')), ['heavywed']);         // 火はRDLなし（翌朝ロング走）
+  assert.deepEqual(norm(a.kbRecommend('2026-11-03', 'kbtabata')), ['tabata']);     // タバタは火だけ
+  assert.deepEqual(norm(a.kbRecommend('2026-11-04', 'kb')), []);                 // 水はなし（ロング走）
+  assert.deepEqual(norm(a.kbRecommend('2026-11-04', 'kbtabata')), []);
   assert.deepEqual(norm(a.kbRecommend('2026-11-07', 'kb')), []);                 // 土はなし
-  assert.deepEqual(norm(a.kbRecommend('2026-11-06', 'kb')), ['armtabata']);        // 金は朝に腕タバタだけ
-  assert.deepEqual(norm(a.kbRecommend('2026-11-06', 'kbtabata')), []);
-  assert.deepEqual(norm(a.kbRecommend('2026-11-08', 'kb')), ['heavy', 'coretabata']);   // 日はしっかり＋体幹タバタ
-  assert.deepEqual(norm(a.kbRecommend('2026-11-08', 'kbtabata')), []);             // 日はタバタなし
+  assert.deepEqual(norm(a.kbRecommend('2026-11-06', 'kb')), ['heavy', 'armtabata', 'coretabata']);   // 金は朝に腕タバタ＋しっかり＋体幹タバタ
+  assert.deepEqual(norm(a.kbRecommend('2026-11-06', 'kbtabata')), []);             // 金はタバタなし
+  assert.deepEqual(norm(a.kbRecommend('2026-11-08', 'kb')), []);                 // 日はなし（朝ラン）
+  assert.deepEqual(norm(a.kbRecommend('2026-11-08', 'kbtabata')), []);
   assert.deepEqual(norm(a.kbRecommend('2026-11-02', 'kb')), []);                 // 月・木は完全休養
   assert.deepEqual(norm(a.kbRecommend('2026-11-05', 'kb')), []);
   assert.deepEqual(norm(a.kbRecommend('2026-11-02', 'kbtabata')), []);
   const note = a.kbNoteFromMenus(['upper', 'light']);   // 並びは KB_MENUS の順
   assert.equal(note.split('\n').length, 2);
   assert.match(note, /^【軽め】かかと上げゴブレットスクワット 3×8〜10（3秒で下ろす）／片脚RDL 左右3×8\n【上半身】ハンマーカール/);
-  const h = a.renderKbMenuPicker('2026-11-08', 'kb', ['heavy']);
+  const h = a.renderKbMenuPicker('2026-11-06', 'kb', ['heavy']);
   assert.match(h, /data-kbm="heavy" class="kbm-btn sel">しっかり ★/);
   assert.match(h, /data-kbm="coretabata" class="kbm-btn">体幹タバタ ★/);
-  assert.match(h, /data-kbm="armtabata" class="kbm-btn">腕タバタ</);
+  assert.match(h, /data-kbm="armtabata" class="kbm-btn">腕タバタ ★</);
   // 使わなくなったメニューは、選んである時だけ出す（過去の記録を開き直したとき用）
   assert.doesNotMatch(h, /data-kbm="light"|data-kbm="upper"|data-kbm="core"|data-kbm="reardelt"/);
   assert.match(a.renderKbMenuPicker('2026-11-08', 'kb', ['light']), /data-kbm="light" class="kbm-btn sel">軽め</);
@@ -109,13 +111,13 @@ test('月・木は完全休養。ジムの枠には数えない。旧メニュ�
   assert.match(t, /<tr><td>木<\/td><td class="off">休養<\/td><td class="off">完全休養（手術日）<\/td><td>なし<\/td><\/tr>/);
   const card = a.renderWeekScheduleCard('1', '2026-11-02');
   assert.match(card, /完全休養（手術日）。ジム・ラン・ケトルベルなし/);
-  assert.match(card, /体幹タバタ（日・KBの最後）/);
+  assert.match(card, /体幹タバタ（金・KBの最後）/);
   assert.match(card, /片手スナッチ 1分ごとに左右5回×5分/);
   assert.doesNotMatch(card, /体幹・瞬発/);
   const p = a.buildPrompt('1', 'none', null, 0);
   assert.match(p, /月・木は仕事（手術日）で完全休養（ジム・ラン・ケトルベルなし。2026-11-25〜）/);
   assert.match(p, /体幹タバタ 20秒動く／10秒休む×8本: ハロー→片膝立ちウッドチョップ右→左→プランク・プルスルー/);
-  assert.match(p, /体幹タバタ（日曜）と腕タバタ（金の朝、週1回）は脚を使わないので「ケトルベル」として記録され/);
+  assert.match(p, /体幹タバタ（金曜）と腕タバタ（金の朝、週1回）は脚を使わないので「ケトルベル」として記録され/);
   assert.match(p, /腕タバタ（金の朝）: 20秒動く／10秒休む×8本: ハンマーカール（両腕同時）⇄フレンチプレスを交互に4周/);
 });
 
@@ -125,8 +127,8 @@ test('腕タバタ（ハンマーカール⇄フレンチプレス）を選べ�
   assert.deepEqual(norm(a.kbVolumeOf({ cardio:'kb', kbMenus:['upper', 'armtabata'] })), { 二頭筋:2.5, 三頭筋:2.5, 肩後部:1.5 });
   const h = a.renderKbMenuPicker('2026-11-20', 'kb', ['armtabata']);
   assert.match(h, /data-kbm="armtabata" class="kbm-btn sel">腕タバタ ★</);
-  assert.deepEqual(norm(a.kbRecommend('2026-11-11', 'kb')), ['heavywed']);   // 水は午後に三頭をやるのでおすすめしない
-  assert.deepEqual(norm(a.kbRecommend('2026-11-15', 'kb')), ['heavy', 'coretabata']);   // 日もおすすめしない（週1回）
+  assert.deepEqual(norm(a.kbRecommend('2026-11-10', 'kb')), ['heavywed']);   // 火は腕タバタをおすすめしない（週1回、金だけ）
+  assert.deepEqual(norm(a.kbRecommend('2026-11-15', 'kb')), []);   // 日はケトルベルなし
   assert.match(a.kbNoteFromMenus(['armtabata']), /^【腕タバタ】20秒動く／10秒休む×8本: ハンマーカール（両腕同時）/);
   assert.match(a.renderWeekScheduleCard('1', '2026-11-12'), /🔔 腕タバタ（金の朝）/);
 });
