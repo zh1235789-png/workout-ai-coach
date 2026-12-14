@@ -339,7 +339,16 @@ const DEFAULT_EQUIP_2 = `【マシン種目(PRECOR製)】チェストプレス�
 
 let state = { tab: 'home', pendingResult: null, error: null, selectedGym: null, cardio: null, bikeDraft: null, b3015Draft: null, cardioLogDate: null, viewingSession: null, calMonth: null, entryRows: null, entryRowsFromMenu: false, shareImage: null, editDraft: null, pickerTarget: null, pain: null, trendEx: null, cardioMin: null, cardioKm: null, kbNote: null, kbMenus: [], filterDate: null, pasteText: null };
 
-function getSessions(){ try{ return JSON.parse(localStorage.getItem(LS_KEY_SESSIONS)||'[]'); }catch(e){ return []; } }
+// 記録が読めないとき、空のまま次の保存・同期で上書きすると全記録が消える。元の文字列を別名で退避して知らせる（2026-12-14）
+const LS_KEY_BROKEN_NOTICE = 'wac_sessions_broken';
+function getSessions(){
+  let raw = null;
+  try{ raw = localStorage.getItem(LS_KEY_SESSIONS); }catch(e){ return []; }
+  if(raw == null) return [];
+  try{ const v = JSON.parse(raw); if(Array.isArray(v)) return v; }catch(e){}
+  try{ localStorage.setItem(LS_KEY_SESSIONS + '.broken-' + Date.now(), raw); localStorage.setItem(LS_KEY_SESSIONS, '[]'); localStorage.setItem(LS_KEY_BROKEN_NOTICE, String(Date.now())); }catch(e){}
+  return [];
+}
 // 記録の保存はここ1か所を通す。端末間同期（Gist）のために、追加・変更した記録の時刻と
 // 消した記録の時刻（墓標）をここで付ける。呼び出し元は今までどおり配列を渡すだけ。
 function saveSessions(list){
@@ -683,8 +692,12 @@ function render(opts){
   else if(state.tab==='trends') app.innerHTML = renderTrends();
   else if(state.tab==='stretch') app.innerHTML = renderStretch();
   else app.innerHTML = renderSettings();
+  let brokenAt = null; try{ brokenAt = localStorage.getItem(LS_KEY_BROKEN_NOTICE); }catch(e){}
+  if(brokenAt) app.innerHTML = `<div class="err-box" style="margin-bottom:12px">⚠️ 記録が読めなかったので、空の状態で始めました。元のデータはこの端末内に別名（${LS_KEY_SESSIONS}.broken-…）で退避してあります。同期をオンにしていれば Gist から戻ります。そうでなければ設定のバックアップから読み込んでください。<br><button class="btn" id="dismissBroken" style="margin-top:6px">閉じる</button></div>` + app.innerHTML;
   refreshExerciseDatalist();
   bindEvents();
+  const db = document.getElementById('dismissBroken');
+  if(db && brokenAt) db.onclick = () => { try{ localStorage.removeItem(LS_KEY_BROKEN_NOTICE); }catch(e){} render(); };
   saveDraft();
 }
 

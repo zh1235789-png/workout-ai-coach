@@ -17,3 +17,19 @@ test('保存データが壊れていても初期化できる', () => {
   const junk = { __proto__: null };
   assertLoads({ today: '2026-09-21T09:00:00+09:00', storage: new Proxy(junk, { get: () => 'not json{' }) });
 });
+
+test('記録が壊れていたら元の文字列を退避し、保存しても失わない（2026-12-14）', async () => {
+  const assert = (await import('node:assert/strict')).default;
+  const raw = '[{"date":"2026-12-01","exercises":[';
+  const a = assertLoads({ today: '2026-12-14T08:00:00+09:00', storage: { wac_sessions: raw } });
+  assert.equal(a.$('getSessions().length'), 0);
+  const bk = Object.keys(a.__store).filter(k => k.startsWith('wac_sessions.broken-'));
+  assert.equal(bk.length, 1);
+  assert.equal(a.__store[bk[0]], raw);
+  assert.ok(a.__store.wac_sessions_broken);
+  // 2回目以降は退避を増やさない
+  a.$('getSessions(); saveSessions([{ id: "s1", date: "2026-12-14", exercises: [] }])');
+  assert.equal(Object.keys(a.__store).filter(k => k.startsWith('wac_sessions.broken-')).length, 1);
+  assert.equal(a.__store[bk[0]], raw);
+  a.$('render()');
+});
