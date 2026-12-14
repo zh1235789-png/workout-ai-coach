@@ -341,22 +341,27 @@ let state = { tab: 'home', pendingResult: null, error: null, selectedGym: null, 
 
 // 記録が読めないとき、空のまま次の保存・同期で上書きすると全記録が消える。元の文字列を別名で退避して知らせる（2026-12-14）
 const LS_KEY_BROKEN_NOTICE = 'wac_sessions_broken';
+let sessionsBlocked = false;   // 読めない記録を退避できなかったときは上書きしない
 function getSessions(){
   let raw = null;
   try{ raw = localStorage.getItem(LS_KEY_SESSIONS); }catch(e){ return []; }
   if(raw == null) return [];
   try{ const v = JSON.parse(raw); if(Array.isArray(v)) return v; }catch(e){}
-  try{ localStorage.setItem(LS_KEY_SESSIONS + '.broken-' + Date.now(), raw); localStorage.setItem(LS_KEY_SESSIONS, '[]'); localStorage.setItem(LS_KEY_BROKEN_NOTICE, String(Date.now())); }catch(e){}
+  // 退避できたときだけ元を空にする。退避できなければ記録の保存を止める（上書きで失わないように。Codex指摘）
+  try{ localStorage.setItem(LS_KEY_SESSIONS + '.broken-' + Date.now(), raw); }catch(e){ sessionsBlocked = true; return []; }
+  try{ localStorage.setItem(LS_KEY_SESSIONS, '[]'); localStorage.setItem(LS_KEY_BROKEN_NOTICE, String(Date.now())); }catch(e){}
   return [];
 }
+function blockedAlert(){ try{ alert('保存を止めています（元のデータを退避できなかったので、上書きすると失われます）。端末の空き容量を空けてからアプリを開き直してください。'); }catch(e){} }
 // 記録の保存はここ1か所を通す。端末間同期（Gist）のために、追加・変更した記録の時刻と
 // 消した記録の時刻（墓標）をここで付ける。呼び出し元は今までどおり配列を渡すだけ。
 function saveSessions(list){
   const prev = getSessions();
+  if(sessionsBlocked){ blockedAlert(); return; }
   localStorage.setItem(LS_KEY_SESSIONS, JSON.stringify(list));
   noteSessionsChanged(prev, list);
 }
-function writeSessionsRaw(list){ localStorage.setItem(LS_KEY_SESSIONS, JSON.stringify(list)); }
+function writeSessionsRaw(list){ if(sessionsBlocked){ blockedAlert(); return; } localStorage.setItem(LS_KEY_SESSIONS, JSON.stringify(list)); }
 function getCondition(){ const v = localStorage.getItem(LS_KEY_CONDITION); return (!v || OLD_DEFAULT_CONDITIONS.includes(v)) ? DEFAULT_CONDITION : v; }
 function getGymEquip(id){ return localStorage.getItem(id==='1'?LS_KEY_GYM_EQUIP_1:LS_KEY_GYM_EQUIP_2) || (id==='1'?DEFAULT_EQUIP_1:DEFAULT_EQUIP_2); }
 function getLastGym(){ return localStorage.getItem(LS_KEY_LAST_GYM) || '1'; }

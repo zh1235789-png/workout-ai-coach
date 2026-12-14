@@ -33,3 +33,12 @@ test('記録が壊れていたら元の文字列を退避し、保存しても�
   assert.equal(a.__store[bk[0]], raw);
   a.$('render()');
 });
+
+test('退避に失敗したら（容量不足など）記録を上書きしない（Codex指摘）', async () => {
+  const assert = (await import('node:assert/strict')).default;
+  const a = assertLoads({ today: '2026-12-14T08:00:00+09:00', storage: {} });
+  a.$('localStorage.setItem = (k, v) => { if (String(k).includes(".broken-")) throw new Error("QuotaExceeded"); __store[k] = String(v); }');
+  a.__store.wac_sessions = '[{"date":';
+  a.$('saveSessions([{ id: "s1", date: "2026-12-14", exercises: [] }]); writeSessionsRaw([])');
+  assert.equal(a.__store.wac_sessions, '[{"date":');
+});
