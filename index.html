@@ -4117,6 +4117,17 @@ function mergeRemote(R){
   return true;
 }
 
+// Gist の一覧は1ページ100件まで。100本を超えても見つかるようにページを回す（2026-12-14）
+async function findGist(file, get = gh){
+  for (let page = 1; page <= 30; page++){
+    const list = await get('/gists?per_page=100&page=' + page);
+    if (!Array.isArray(list) || !list.length) return null;
+    const g = list.find(x => x && x.files && x.files[file]);
+    if (g) return g;
+    if (list.length < 100) return null;
+  }
+  return null;
+}
 async function gh(path, opts){
   const res = await fetch('https://api.github.com' + path, Object.assign({ cache:'no-store' }, opts||{}, {
     headers: { 'Authorization':'Bearer ' + SY.token, 'Accept':'application/vnd.github+json', 'Content-Type':'application/json' },
@@ -4135,12 +4146,12 @@ async function syncNow(){
   let changed = false;
   try{
     if(!SY.gistId){
-      const list = await gh('/gists?per_page=100');
-      const g = list.find(x=>x.files && x.files[GIST_FILE]);
+      const g = await findGist(GIST_FILE);
       SY.gistId = g ? g.id : (await gh('/gists', { method:'POST', body: JSON.stringify({
         description: GIST_DESC, public:false, files: { [GIST_FILE]: { content: JSON.stringify(syncDoc()) } } }) })).id;
     }
-    const g = await gh('/gists/' + SY.gistId);
+    // 保存してある Gist が消えていたら（404）、ファイル名で探し直す。見つからなければ作り直さず知らせる（2026-12-14）
+    const g = await gh('/gists/' + SY.gistId).catch(async e => { if (!/（404）/.test(e.message)) throw e; const f = await findGist(GIST_FILE); if (!f) { SY.gistId = null; throw new Error('同期用のGistが見つかりません（消えたか、別のアカウントのトークンです）。同期をいったん切って接続し直してください'); } SY.gistId = f.id; return gh('/gists/' + SY.gistId); });
     const f = g.files && g.files[GIST_FILE];
     let remoteText = f ? f.content : '';
     if(f && f.truncated) remoteText = await (await fetch(f.raw_url, { cache:'no-store' })).text();
